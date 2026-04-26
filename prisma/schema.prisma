@@ -1,0 +1,460 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== Authentication ====================
+
+model User {
+  id            String    @id @default(cuid())
+  username      String?   @unique
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  password      String?
+  image         String?
+  bio           String?
+  isAdmin       Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // User preferences
+  preferences   UserPreferences?
+
+  accounts      Account[]
+  sessions      Session[]
+  
+  // Podcast relations
+  subscriptions PodcastSubscription[]
+  playHistory   PlayHistory[]
+  bookmarks     Bookmark[]
+  playlists     Playlist[]
+  episodeMemos  EpisodeMemo[]
+  downloads     Download[]
+  
+  // Social relations
+  following     Follow[]  @relation("Following")
+  followers     Follow[]  @relation("Followers")
+  posts         Post[]
+  comments      Comment[]
+  reactions     Reaction[]
+  episodeComments  EpisodeComment[]
+  episodeReactions EpisodeReaction[]
+  
+  // Subscription relations
+  stripeCustomerId       String?   @unique
+  stripeSubscriptionId   String?   @unique
+  stripePriceId          String?
+  stripeCurrentPeriodEnd DateTime?
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ==================== Podcasts ====================
+
+model Podcast {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  author      String?
+  imageUrl    String?
+  rssUrl      String   @unique
+  website     String?
+  language    String?
+  lastFetched DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  episodes      Episode[]
+  subscriptions PodcastSubscription[]
+  genres        PodcastGenre[]
+
+  @@index([title])
+  @@map("podcasts")
+}
+
+model Episode {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  audioUrl    String
+  duration    Int?      // seconds
+  pubDate     DateTime
+  imageUrl    String?
+  episodeNumber Int?
+  seasonNumber  Int?
+  transcriptUrl String?  // URL to transcript file
+  hasTranscript Boolean  @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  podcastId   String
+  podcast     Podcast   @relation(fields: [podcastId], references: [id], onDelete: Cascade)
+
+  playHistory PlayHistory[]
+  bookmarks   Bookmark[]
+  memos       EpisodeMemo[]
+  playlistItems PlaylistItem[]
+  chapters    Chapter[]
+  downloads   Download[]
+  comments    EpisodeComment[]
+  reactions   EpisodeReaction[]
+
+  @@index([podcastId])
+  @@index([pubDate])
+  @@map("episodes")
+}
+
+model Genre {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  podcasts  PodcastGenre[]
+
+  @@map("genres")
+}
+
+model PodcastGenre {
+  podcastId String
+  podcast   Podcast @relation(fields: [podcastId], references: [id], onDelete: Cascade)
+
+  genreId   String
+  genre     Genre   @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([podcastId, genreId])
+  @@map("podcast_genres")
+}
+
+// ==================== User Interactions ====================
+
+model PodcastSubscription {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  podcastId String
+  podcast   Podcast  @relation(fields: [podcastId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, podcastId])
+  @@map("podcast_subscriptions")
+}
+
+model PlayHistory {
+  id          String   @id @default(cuid())
+  position    Int      @default(0) // seconds
+  completed   Boolean  @default(false)
+  playedAt    DateTime @default(now())
+  playbackRate Float   @default(1.0)
+  volume      Float    @default(1.0)
+  // イベント種別: progress（定期保存）/ jump（章・大幅シーク）/ resume / complete
+  type         String  @default("progress")
+  // jump の場合の遷移元位置（秒）。定期保存時は null
+  fromPosition Int?
+
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  episodeId   String
+  episode     Episode  @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, playedAt])
+  @@index([userId, episodeId, playedAt])
+  @@index([episodeId])
+  @@map("play_history")
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  position  Int      @default(0) // seconds
+  note      String?
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  episodeId String
+  episode   Episode  @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("bookmarks")
+}
+
+model Playlist {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  isPublic    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  items       PlaylistItem[]
+
+  @@index([userId])
+  @@map("playlists")
+}
+
+model PlaylistItem {
+  id        String   @id @default(cuid())
+  order     Int
+  createdAt DateTime @default(now())
+
+  playlistId String
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+
+  episodeId  String
+  episode    Episode  @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@unique([playlistId, episodeId])
+  @@map("playlist_items")
+}
+
+model EpisodeMemo {
+  id        String   @id @default(cuid())
+  content   String   // Markdown format
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  episodeId String
+  episode   Episode  @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, episodeId])
+  @@map("episode_memos")
+}
+
+// ==================== Social ====================
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("Following", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("Followers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@map("follows")
+}
+
+model Post {
+  id         String   @id @default(cuid())
+  content    String
+  visibility String   @default("public") // public, followers, private
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  comments   Comment[]
+  reactions  Reaction[]
+
+  @@index([authorId])
+  @@index([createdAt])
+  @@map("posts")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@map("comments")
+}
+
+model Reaction {
+  id        String   @id @default(cuid())
+  type      String   // like, heart, etc.
+  createdAt DateTime @default(now())
+
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId, type])
+  @@index([postId])
+  @@map("reactions")
+}
+
+model EpisodeComment {
+  id        String   @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  episodeId String
+  episode   Episode  @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([episodeId])
+  @@index([userId])
+  @@map("episode_comments")
+}
+
+model EpisodeReaction {
+  id        String   @id @default(cuid())
+  type      String   // heart, fire, clap, etc.
+  createdAt DateTime @default(now())
+
+  episodeId String
+  episode   Episode  @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, episodeId, type])
+  @@index([episodeId])
+  @@map("episode_reactions")
+}
+
+// ==================== Advanced Features ====================
+
+// Chapters
+model Chapter {
+  id        String   @id @default(cuid())
+  title     String
+  startTime Int      // seconds
+  endTime   Int?     // seconds (optional)
+  imageUrl  String?
+  url       String?  // external link
+  createdAt DateTime @default(now())
+
+  episodeId String
+  episode   Episode  @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@index([episodeId])
+  @@map("chapters")
+}
+
+// User Preferences (Equalizer, Sleep Timer, etc.)
+model UserPreferences {
+  id        String   @id @default(cuid())
+  
+  // Equalizer settings (JSON string)
+  equalizerPreset String?  // preset name or "custom"
+  equalizerBands  String?  // JSON array of band values
+  
+  // Playback settings
+  defaultPlaybackRate Float   @default(1.0)
+  skipForwardSeconds  Int     @default(15)
+  skipBackwardSeconds Int     @default(15)
+  crossfadeDuration   Int     @default(0) // seconds, 0 = disabled
+  
+  // Sleep timer
+  sleepTimerEnabled   Boolean @default(false)
+  sleepTimerMinutes   Int     @default(30)
+  
+  // Auto-download settings
+  autoDownloadEnabled Boolean @default(false)
+  autoDownloadOnWifi  Boolean @default(true)
+  maxDownloads        Int     @default(5)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+// ==================== Webhook Idempotency ====================
+
+model StripeWebhookEvent {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  eventType   String
+  processedAt DateTime @default(now())
+
+  @@map("stripe_webhook_events")
+}
+
+// Offline Downloads
+model Download {
+  id          String   @id @default(cuid())
+  status      String   @default("pending") // pending, downloading, completed, failed
+  progress    Int      @default(0) // 0-100
+  fileSize    Int?     // bytes
+  filePath    String?
+  downloadedAt DateTime?
+  createdAt   DateTime @default(now())
+
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  episodeId   String
+  episode     Episode  @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, episodeId])
+  @@index([userId])
+  @@index([status])
+  @@map("downloads")
+}
