@@ -24,7 +24,7 @@ export default async function PodcastsPage() {
   })).map((s) => s.podcastId);
 
   return (
-    <div className="container max-w-4xl py-6">
+    <div className="max-w-4xl pb-6">
       <PodcastsContent podcasts={podcasts} subscribedIds={subscribedIds} />
     </div>
   );

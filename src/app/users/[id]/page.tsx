@@ -17,7 +17,7 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
   if (!user) notFound();
 
   return (
-    <div className="container max-w-2xl py-8">
+    <div className="max-w-2xl pb-8">
       <ProfileContent user={user} isOwnProfile={session.user.id === user.id} />
     </div>
   );

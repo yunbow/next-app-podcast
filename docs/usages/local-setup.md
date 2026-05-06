@@ -97,6 +97,46 @@ npm run db:migrate:dev
 npm run db:migrate:status
 ```
 
+## テストデータの投入（開発用・任意）
+
+ローカルですぐに動作確認できるよう、開発用シードでテストデータを一括投入できます。
+
+```bash
+npm run db:seed
+```
+
+`NODE_ENV=development` のとき自動的に開発用データが投入されます。明示的に指定することもできます。
+
+| コマンド | 内容 |
+| --- | --- |
+| `npm run db:seed` | `NODE_ENV` で自動判定（development → 開発用データ） |
+| `npm run db:seed:dev` | 開発用データを明示投入 |
+| `npm run db:seed:prod` | マスタデータのみ投入（本番向け） |
+
+冪等設計のため、何度実行しても重複しません。
+
+### 開発用ログイン情報
+
+| ユーザー | メールアドレス | パスワード |
+| --- | --- | --- |
+| Alice | `alice@example.com` | `password123` |
+| Bob | `bob@example.com` | `password123` |
+
+> **セキュリティ注意**: これらは開発専用アカウントです。本番環境では絶対に使用しないでください。
+
+### 投入されるテストデータ
+
+| 種別 | 件数 | 内容 |
+| --- | --- | --- |
+| ジャンル | 8 | Technology, Science, Business, Comedy 等 |
+| ユーザー | 2 | Alice Wonderland, Bob Builder |
+| ポッドキャスト | 3 | DevCast Weekly, Curious Science, Startup Stories |
+| エピソード | 9 | 各ポッドキャスト 3 件 |
+| 投稿 | 6 | 各ユーザー 3 件 |
+| コメント | 6 | 相互コメント（Alice ↔ Bob） |
+| フォロー | 2 | 相互フォロー（Alice ↔ Bob） |
+| サブスクリプション | 4 | Alice: DevCast/Science, Bob: Science/Startup |
+
 ## 5. 開発サーバーの起動
 
 ```bash
@@ -233,6 +273,8 @@ npm run db:seed:dev
 ```
 
 冪等なので何度実行しても重複しません。
+
+開発用ログイン情報・投入データの詳細は [テストデータの投入](#テストデータの投入開発用任意) を参照してください。
 
 ### 4. アプリ起動
 

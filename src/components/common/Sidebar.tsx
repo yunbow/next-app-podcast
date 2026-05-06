@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
-import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, LayoutDashboard, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -17,7 +17,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  HomeIcon,
   MicIcon,
   RssIcon,
   LibraryIcon,
@@ -34,7 +33,7 @@ type NavItem = {
 };
 
 const getNavItems = (userId?: string): NavItem[] => [
-  { labelKey: "dashboard", href: "/dashboard", icon: <HomeIcon /> },
+  { labelKey: "dashboard", href: "/dashboard", icon: <LayoutDashboard className="h-5 w-5" /> },
   { labelKey: "podcasts", href: "/podcasts", icon: <MicIcon />, authRequired: true },
   { labelKey: "subscriptions", href: "/subscriptions", icon: <RssIcon />, authRequired: true },
   { labelKey: "library", href: "/library", icon: <LibraryIcon />, authRequired: true },

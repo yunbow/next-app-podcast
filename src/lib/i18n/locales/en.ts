@@ -2,6 +2,7 @@ export const en = {
   common: {
     appName: "Podcast Player",
     login: "Login",
+    or: "Or",
     logout: "Logout",
     register: "Sign Up",
     email: "Email",
@@ -32,6 +33,9 @@ export const en = {
     selectTheme: "Select theme",
     selectFontSize: "Select font size",
     selectColorVision: "Select color vision support",
+    required: "Required",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
   },
   settings: {
     title: "Settings",

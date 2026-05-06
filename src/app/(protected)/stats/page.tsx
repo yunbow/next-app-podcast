@@ -20,7 +20,7 @@ export default async function StatsPage() {
   const stats = await getUserStats(session.user.id);
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="pb-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2">視聴統計</h1>
         <p className="text-muted-foreground">あなたの視聴データを確認</p>

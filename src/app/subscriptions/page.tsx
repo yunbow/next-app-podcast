@@ -25,7 +25,7 @@ export default async function SubscriptionsPage() {
   });
 
   return (
-    <div className="container max-w-4xl py-6">
+    <div className="max-w-4xl pb-6">
       <SubscriptionsContent subscriptions={subscriptions} />
     </div>
   );

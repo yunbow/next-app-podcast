@@ -19,7 +19,7 @@ export default async function SocialPage() {
   const posts = await getUserPosts(session.user.id);
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-3xl">
+    <div className="max-w-3xl pb-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2">ソーシャル</h1>
         <p className="text-muted-foreground">フォローしているユーザーの投稿を見る</p>

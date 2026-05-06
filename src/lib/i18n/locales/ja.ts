@@ -2,6 +2,7 @@ export const ja = {
   common: {
     appName: "Podcast Player",
     login: "ログイン",
+    or: "または",
     logout: "ログアウト",
     register: "新規登録",
     email: "メールアドレス",
@@ -32,6 +33,9 @@ export const ja = {
     selectTheme: "テーマを選択",
     selectFontSize: "フォントサイズを選択",
     selectColorVision: "色覚サポートを選択",
+    required: "必須",
+    showPassword: "パスワードを表示",
+    hidePassword: "パスワードを非表示",
   },
   settings: {
     title: "設定",
