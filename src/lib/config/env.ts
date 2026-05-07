@@ -55,6 +55,12 @@ const EnvSchema = z
     UPSTASH_REDIS_REST_URL: optionalUrl(),
     UPSTASH_REDIS_REST_TOKEN: optionalString(z.string().min(1)),
 
+    R2_ACCESS_KEY_ID: optionalString(z.string().min(1)),
+    R2_SECRET_ACCESS_KEY: optionalString(z.string().min(1)),
+    R2_BUCKET_NAME: optionalString(z.string().min(1)),
+    R2_ENDPOINT: optionalUrl(),
+    R2_PUBLIC_URL: optionalUrl(),
+
     NEXT_PUBLIC_APP_URL: optionalUrl(),
   })
   .superRefine((v, ctx) => {
@@ -70,6 +76,7 @@ const EnvSchema = z
         ],
       ],
       ["Upstash Redis", [v.UPSTASH_REDIS_REST_URL, v.UPSTASH_REDIS_REST_TOKEN]],
+      ["R2 Storage", [v.R2_ACCESS_KEY_ID, v.R2_SECRET_ACCESS_KEY, v.R2_BUCKET_NAME, v.R2_ENDPOINT]],
     ];
     for (const [name, keys] of pairs) {
       const setCount = keys.filter(

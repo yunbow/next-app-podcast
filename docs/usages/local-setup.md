@@ -4,33 +4,28 @@
 
 ## 前提条件
 
-以下のツールがインストールされている必要があります。
-
-| ツール   | 推奨バージョン | 備考                                                |
-| -------- | -------------- | --------------------------------------------------- |
-| Node.js  | 22.x (LTS)     | `Dockerfile` の `NODE_VERSION=22-alpine` に準拠     |
-| npm      | 10.x 以上      | Node.js に同梱                                      |
-| Git      | 任意           | サブモジュール (`.gitmodules`) を含むため必須       |
-| Docker   | 任意 (任意)    | コンテナで動かす場合のみ                            |
-
-確認コマンド:
+| ツール | 推奨バージョン | 備考 |
+| --- | --- | --- |
+| Node.js | 22.x (LTS) | `Dockerfile` の `NODE_VERSION=22-alpine` に準拠 |
+| npm | 10.x 以上 | Node.js に同梱 |
+| Docker | 任意 | PostgreSQL・MinIO のコンテナ起動に必要 |
 
 ```bash
 node --version   # v22.x.x
 npm --version    # 10.x.x
-git --version
+docker version
 ```
 
-## 1. リポジトリの取得
+---
 
-サブモジュールを含めて clone します。
+## 1. リポジトリの取得
 
 ```bash
 git clone --recurse-submodules <repository-url>
 cd next-app-podcast
 ```
 
-すでに clone 済みでサブモジュールが空の場合:
+clone 済みでサブモジュールが空の場合:
 
 ```bash
 git submodule update --init --recursive
@@ -44,74 +39,83 @@ npm ci
 
 `postinstall` で `prisma generate` が自動実行され、Prisma Client が生成されます。
 
-> `npm install` でも可ですが、`package-lock.json` と完全一致させるため `npm ci` を推奨します。
-
 ## 3. 環境変数の設定
 
-`.env.example` を `.env.local` にコピーして値を編集します。
+`.env.example` を `.env` にコピーして値を編集します。
 
 ```bash
-cp .env.example .env.local
+cp .env.example .env
 ```
 
 最低限ローカル開発で必要な項目:
 
-| 変数              | 用途                       | 例                                                 |
-| ----------------- | -------------------------- | -------------------------------------------------- |
-| `NODE_ENV`        | 実行モード                 | `development`                                      |
-| `DATABASE_URL`    | Prisma の接続先            | `file:./dev.db` (SQLite)                           |
-| `NEXTAUTH_SECRET` | NextAuth セッション暗号化  | `openssl rand -base64 32` で生成                   |
-| `NEXTAUTH_URL`    | アプリのベース URL         | `http://localhost:3000`                            |
-| `NEXT_PUBLIC_APP_URL` | クライアント側ベース URL | `http://localhost:3000`                          |
+| 変数 | 用途 | 例 |
+| --- | --- | --- |
+| `DATABASE_URL` | PostgreSQL 接続先 | `postgresql://app:app@localhost:54334/app?schema=public` |
+| `NEXTAUTH_SECRET` | セッション暗号化キー（32文字以上） | `openssl rand -base64 48` で生成 |
+| `NEXTAUTH_URL` | アプリのベース URL | `http://localhost:3000` |
 
-OAuth (Google/GitHub)、SMTP、Stripe を使う機能を触らないなら空のままで起動できます。
-
-`NEXTAUTH_SECRET` の生成例:
+`NEXTAUTH_SECRET` の生成:
 
 ```bash
-openssl rand -base64 32
+openssl rand -base64 48
 ```
 
-> Windows で `openssl` が無い場合は WSL もしくは Git Bash 同梱のものを使うか、Node で代替できます。
->
-> ```bash
-> node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-> ```
+### 画像ストレージ (MinIO / R2)
 
-## 4. データベースの初期化
+`R2_*` を 4 つすべて設定すると MinIO（ローカル）または Cloudflare R2（本番）に画像を保存します。  
+未設定時は `public/uploads/` にフォールバックします。
 
-ローカル開発では SQLite (`prisma/dev.db`) を使用します。
+**ローカル開発 (MinIO):**
+
+```dotenv
+R2_ACCESS_KEY_ID="minioadmin"
+R2_SECRET_ACCESS_KEY="minioadmin"
+R2_BUCKET_NAME="podcast"
+R2_ENDPOINT="http://localhost:9000"
+R2_PUBLIC_URL="http://localhost:9000/podcast"
+```
+
+OAuth (Google/GitHub)・SMTP・Stripe を使わないなら、それらは空のまま起動できます。
+
+## 4. Docker サービスの起動
+
+PostgreSQL と MinIO をバックグラウンドで起動します。
+
+```bash
+docker compose up -d
+```
+
+起動確認（`STATUS` が `Up (healthy)` になれば OK）:
+
+```bash
+docker compose ps
+```
+
+初回はイメージ pull で 1〜2 分かかります。`(starting)` の間は接続失敗するため、`(healthy)` になるまで待ってください。
+
+> **MinIO コンソール**: http://localhost:9001  
+> ユーザー名 / パスワード: `minioadmin` / `minioadmin`
+
+## 5. データベースの初期化
 
 ```bash
 npm run db:migrate:dev
 ```
 
-このコマンドは以下を行います。
+`prisma/migrations` の内容を PostgreSQL に適用し、Prisma Client を再生成します。
 
-- `prisma/migrations` の内容を SQLite DB に適用
-- Prisma Client を再生成
-
-マイグレーション状態の確認:
+新しいマイグレーションを作成するときは `--name` を渡します:
 
 ```bash
-npm run db:migrate:status
+npm run db:migrate:dev -- --name <name>
 ```
 
-## テストデータの投入（開発用・任意）
-
-ローカルですぐに動作確認できるよう、開発用シードでテストデータを一括投入できます。
+## 6. テストデータの投入（任意）
 
 ```bash
-npm run db:seed
+npm run db:seed:dev
 ```
-
-`NODE_ENV=development` のとき自動的に開発用データが投入されます。明示的に指定することもできます。
-
-| コマンド | 内容 |
-| --- | --- |
-| `npm run db:seed` | `NODE_ENV` で自動判定（development → 開発用データ） |
-| `npm run db:seed:dev` | 開発用データを明示投入 |
-| `npm run db:seed:prod` | マスタデータのみ投入（本番向け） |
 
 冪等設計のため、何度実行しても重複しません。
 
@@ -122,7 +126,7 @@ npm run db:seed
 | Alice | `alice@example.com` | `password123` |
 | Bob | `bob@example.com` | `password123` |
 
-> **セキュリティ注意**: これらは開発専用アカウントです。本番環境では絶対に使用しないでください。
+> これらは開発専用アカウントです。本番環境では絶対に使用しないでください。
 
 ### 投入されるテストデータ
 
@@ -137,204 +141,122 @@ npm run db:seed
 | フォロー | 2 | 相互フォロー（Alice ↔ Bob） |
 | サブスクリプション | 4 | Alice: DevCast/Science, Bob: Science/Startup |
 
-## 5. 開発サーバーの起動
+## 7. 開発サーバーの起動
 
 ```bash
 npm run dev
 ```
 
-ブラウザで <http://localhost:3000> を開きます。
+http://localhost:3000 でアプリが起動します。
 
-## 6. 動作確認
+---
 
-| 用途             | コマンド               |
-| ---------------- | ---------------------- |
-| Lint             | `npm run lint`         |
-| フォーマット     | `npm run format`       |
-| フォーマット確認 | `npm run format:check` |
-| 単体テスト (watch) | `npm run test`       |
-| 単体テスト (1回) | `npm run test:run`     |
-| E2E テスト       | `npm run test:e2e`     |
-| バンドル解析     | `npm run analyze`      |
+## コマンドリファレンス
 
-E2E テストの初回実行時は Playwright のブラウザバイナリが必要です。
+### 開発
+
+| コマンド | 内容 |
+| --- | --- |
+| `npm run dev` | 開発サーバー起動 |
+| `npm run lint` | Lint |
+| `npm run format` | フォーマット |
+| `npm run format:check` | フォーマット確認（CI 用） |
+
+### テスト
+
+| コマンド | 内容 |
+| --- | --- |
+| `npm run test` | ユニットテスト（watch モード） |
+| `npm run test:run` | ユニットテスト（1 回実行） |
+| `npm run test:e2e` | E2E テスト（要 Playwright ブラウザ） |
+| `npm run analyze` | バンドル解析 |
+
+E2E テストの初回実行前に Playwright のブラウザバイナリをインストールしてください:
 
 ```bash
 npx playwright install
 ```
 
-## 7. Docker で起動する場合（任意）
+### データベース
 
-ルートの `Dockerfile` でビルドして起動できます。
+| コマンド | 内容 |
+| --- | --- |
+| `npm run db:migrate:dev` | マイグレーション適用（開発） |
+| `npm run db:migrate:deploy` | マイグレーション適用（CI / 本番） |
+| `npm run db:migrate:status` | マイグレーション状態確認 |
+| `npm run db:seed` | `NODE_ENV` で自動判定してシード投入 |
+| `npm run db:seed:dev` | 開発用テストデータ投入 |
+| `npm run db:seed:prod` | マスタデータのみ投入 |
+| `npm run prisma:studio` | Prisma Studio を http://localhost:5555 で起動 |
 
-```bash
-docker build -t next-app-podcast .
-docker run --rm -p 3000:3000 --env-file .env.local next-app-podcast
-```
-
-ヘルスチェックは `http://localhost:3000/api/health` に対して行われます。
-
-## トラブルシューティング
-
-### `prisma generate` が失敗する
-
-`openssl` / `libc6-compat` 等のネイティブ依存が要求されることがあります。Linux/WSL で動かない場合はパッケージマネージャで `openssl` を導入してください。Windows ネイティブで失敗する場合は WSL での実行を推奨します。
-
-### `dev.db` を作り直したい
-
-```bash
-rm prisma/dev.db
-npm run db:migrate:dev
-```
-
-### ポート 3000 が使用中
-
-`PORT` を指定して起動します。
-
-```bash
-PORT=3001 npm run dev
-```
-
-`NEXTAUTH_URL` と `NEXT_PUBLIC_APP_URL` も合わせて変更してください。
-
-### サブモジュールが空のまま
-
-```bash
-git submodule update --init --recursive
-```
-
-### `npm ci` が遅い / 失敗する
-
-`node_modules` を消してから再実行します。
-
-```bash
-rm -rf node_modules
-npm ci
-```
-
----
-
-## PostgreSQL 構築・運用手順
-
-このプロジェクトは独立した PostgreSQL コンテナを `docker-compose.yml` で持つ設計です。本プロジェクトの DB は **ホスト側ポート `54334`** で公開されます (他の `next-app-*` プロジェクトとは衝突しないよう個別に割り当て済み)。
-
-### 前提
-
-- **Docker Desktop** が起動していること (`docker version` が通る)
-- `.env` に `DATABASE_URL` が入っていること
-- `npm install` 完了
-
-### 1. PostgreSQL コンテナを起動
-
-プロジェクトのルートで:
-
-```powershell
-docker compose up -d
-```
-
-- `-d` でバックグラウンド起動
-- 初回はイメージ pull で 1〜2 分かかる
-- 2 回目以降は数秒で立ち上がる
-
-起動確認:
-
-```powershell
-docker compose ps
-```
-
-`STATUS` 列が `Up (healthy)` になっていれば OK (compose の healthcheck で `pg_isready` を見ている)。`(starting)` の間は接続失敗するので、healthy になるまで数秒待つ。
-
-### 2. マイグレーション適用
-
-スキーマを DB に反映 (初回 = テーブル作成、2 回目以降 = 差分適用):
-
-```powershell
-npm run db:migrate:dev
-```
-
-新しい migration を生成したいときは `--name` を渡す:
-
-```powershell
-npm run db:migrate:dev -- --name <name>
-```
-
-CI / 本番系では対話処理を伴わない deploy 系を使う:
-
-```powershell
-npm run db:migrate:deploy
-```
-
-### 3. SEED 投入 (任意)
-
-開発用テストデータを投入:
-
-```powershell
-npm run db:seed:dev
-```
-
-冪等なので何度実行しても重複しません。
-
-開発用ログイン情報・投入データの詳細は [テストデータの投入](#テストデータの投入開発用任意) を参照してください。
-
-### 4. アプリ起動
-
-```powershell
-npm run dev
-```
-
-`http://localhost:3000` にアクセスして動作確認。
-
-### 5. データ確認・操作
-
-GUI で中身を見たい場合:
-
-```powershell
-npm run prisma:studio
-```
-
-`http://localhost:5555` で Prisma Studio が開きます。
-
-CLI で直接 psql に入りたい場合:
-
-```powershell
-docker compose exec db psql -U app -d app
-```
-
-### ライフサイクル運用
+### Docker ライフサイクル
 
 | 操作 | コマンド | 備考 |
 | --- | --- | --- |
-| 停止 (データ保持) | `docker compose stop` | 次回 `start` で即復帰 |
+| 起動 | `docker compose up -d` | |
+| 停止（データ保持） | `docker compose stop` | 次回 `start` で即復帰 |
 | 再開 | `docker compose start` | |
-| 完全停止＋コンテナ削除 | `docker compose down` | ボリュームは残る |
-| **DB を完全リセット** | `docker compose down -v` | ⚠ 全データ消失 |
-| ログ追跡 | `docker compose logs -f db` | エラー調査時 |
+| 停止＋コンテナ削除 | `docker compose down` | ボリュームは残る |
+| **DB・ストレージを完全リセット** | `docker compose down -v` | ⚠ 全データ消失 |
+| ログ確認 | `docker compose logs -f db` | |
 
-ハマったときの定番リセット手順:
+---
 
-```powershell
+## トラブルシューティング
+
+### DB を完全リセットしたい
+
+```bash
 docker compose down -v
 docker compose up -d
 npm run db:migrate:dev
 npm run db:seed:dev
 ```
 
-### 複数プロジェクトを同時に起動する場合
+### ポート 3000 が使用中
 
-`docker-compose.yml` の `name:` フィールドが各プロジェクトで異なるため、コンテナは独立して並走できます。ホスト側ポートも 54321〜54342 で固有割当なので衝突しません。
+`PORT` を指定して起動し、`NEXTAUTH_URL` / `NEXT_PUBLIC_APP_URL` も合わせて変更します:
 
-すべて起動するとメモリ消費が積み上がるので、使わないものは `docker compose stop` しておくのが無難です。
-
-全プロジェクトの DB を一覧:
-
-```powershell
-docker ps --filter "name=next-app-" --format "table {{.Names}}\t{{.Ports}}\t{{.Status}}"
+```bash
+PORT=3001 npm run dev
 ```
 
-### トラブルシューティング
+### `port is already allocated`
 
-| 症状 | 原因 | 対処 |
-| --- | --- | --- |
-| `port is already allocated` | 該当ポートが他のサービスで使用中 | `docker compose down`、または `netstat -ano \| Select-String "54334"` で犯人を特定 |
-| `P1001: Can't reach database server` | コンテナがまだ healthy でない、もしくは `.env` の `DATABASE_URL` のポートと `docker-compose.yml` の publish ポートが不一致 | healthcheck 完了を待つ / `.env` を確認 |
-| マイグレーションが破綻 | dev 環境で発生する典型 | `docker compose down -v` で DB をリセットしてから `npm run db:migrate:dev` |
+他のサービスが 9000・9001・54334 を使用しています。  
+`docker compose down` してから再起動するか、該当プロセスを停止してください。
+
+### `P1001: Can't reach database server`
+
+コンテナがまだ `healthy` になっていないか、`.env` の `DATABASE_URL` のポートが `docker-compose.yml` の publish ポートと不一致です。  
+`docker compose ps` で状態を確認し、`healthy` になるまで待ってください。
+
+### マイグレーションが破綻した
+
+dev 環境で発生しやすいです。DB をリセットして再適用します:
+
+```bash
+docker compose down -v && docker compose up -d
+npm run db:migrate:dev
+```
+
+### `prisma generate` が失敗する
+
+Linux / WSL 環境で `openssl` が不足している場合はパッケージマネージャで導入してください。  
+Windows ネイティブで失敗する場合は WSL での実行を推奨します。
+
+### `npm ci` が遅い / 失敗する
+
+```bash
+rm -rf node_modules
+npm ci
+```
+
+### 複数の `next-app-*` プロジェクトを同時に起動する場合
+
+各プロジェクトは `docker-compose.yml` の `name:` と DB ポートが固有割当のため、コンテナは並走できます。  
+使わないプロジェクトは `docker compose stop` しておくとメモリを節約できます。
+
+```bash
+docker ps --filter "name=next-app-" --format "table {{.Names}}\t{{.Ports}}\t{{.Status}}"
+```

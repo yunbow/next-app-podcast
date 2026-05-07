@@ -4,16 +4,23 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "next-app-podcast",
     short_name: "podcast",
-    description: "next-app-podcast application",
+    description: "Podcast Player application",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",
-    theme_color: "#0a0a0a",
+    theme_color: "#7c3aed",
     icons: [
       {
-        src: "/icon",
-        sizes: "any",
-        type: "image/svg+xml",
+        src: "/brand/rss-wave-player.png",
+        sizes: "1254x1254",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/brand/rss-wave-player.png",
+        sizes: "1254x1254",
+        type: "image/png",
+        purpose: "maskable",
       },
     ],
   };

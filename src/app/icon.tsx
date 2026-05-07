@@ -1,30 +1,18 @@
-import { ImageResponse } from "next/og";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 
-export const runtime = "edge";
-export const size = { width: 32, height: 32 };
-export const contentType = "image/svg+xml";
+export const size = { width: 1254, height: 1254 };
+export const contentType = "image/png";
 
-export default function Icon() {
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          background: "#0a0a0a",
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "white",
-          fontSize: 20,
-          fontWeight: 700,
-          fontFamily: "sans-serif",
-          borderRadius: "6px",
-        }}
-      >
-        P
-      </div>
-    ),
-    { ...size },
+export default async function Icon() {
+  const icon = await readFile(
+    join(process.cwd(), "public/brand/rss-wave-player.png")
   );
+
+  return new Response(icon, {
+    headers: {
+      "Content-Type": contentType,
+      "Cache-Control": "public, immutable, max-age=31536000",
+    },
+  });
 }

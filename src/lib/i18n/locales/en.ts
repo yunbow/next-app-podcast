@@ -40,7 +40,8 @@ export const en = {
   settings: {
     title: "Settings",
     appearance: "Appearance",
-    appearanceDescription: "Display settings such as language, theme, and font size",
+    appearanceDescription:
+      "Display settings such as language, theme, and font size",
     language: "Display Language",
     languageDescription: "Select the application display language",
     theme: "Theme",
@@ -51,7 +52,8 @@ export const en = {
     fontSizeMedium: "Medium",
     fontSizeLarge: "Large",
     colorVision: "Color Vision Support",
-    colorVisionDescription: "Display adjustments for color vision characteristics",
+    colorVisionDescription:
+      "Display adjustments for color vision characteristics",
     colorVisionNormal: "Normal",
     colorVisionProtanopia: "Protanopia (Red)",
     colorVisionDeuteranopia: "Deuteranopia (Green)",
@@ -77,16 +79,47 @@ export const en = {
   },
   landing: {
     hero: {
+      badge: "From RSS feeds straight into your library",
       title: "Your Favorite Podcasts, More Freedom",
       subtitle:
-        "Podcast Player lets you subscribe and play podcasts directly from RSS feeds. Ad-free, privacy-focused, for your unique listening experience.",
+        "Podcast Player lets you subscribe directly from RSS feeds and keep playback, playlists, notes, and history in one focused place. No ad-heavy distractions, just a listening library you control.",
+      metrics: [
+        "RSS feed support",
+        "Ad-free listening flow",
+        "Synced history and library",
+      ],
+    },
+    workflow: {
+      eyebrow: "Listening workflow",
+      title: "Find, listen, and save without losing context",
+      description:
+        "Adding a show is only the start. Podcast Player helps you keep episodes moving, save what matters, and return to the right moment later.",
+      steps: [
+        {
+          title: "Add an RSS feed",
+          description:
+            "Register a show URL and pull in the title, description, and episode list into your subscriptions.",
+        },
+        {
+          title: "Listen your way",
+          description:
+            "Tune playback speed, sleep timer, and chapters so episodes fit work sessions, commutes, and downtime.",
+        },
+        {
+          title: "Keep a real library",
+          description:
+            "Use bookmarks, playlists, notes, and listening history to get back to the episodes you care about.",
+        },
+      ],
     },
     features: {
-      title: "Key Features",
+      eyebrow: "Core features",
+      title: "Everything a daily podcast library needs",
+      description:
+        "Subscriptions, playback, saving, and sync sit together so the player feels useful every day, not just during setup.",
       rss: {
         title: "RSS Feed Support",
-        description:
-          "Add and subscribe to your favorite podcast RSS feeds.",
+        description: "Add and subscribe to your favorite podcast RSS feeds.",
       },
       player: {
         title: "Advanced Player",
@@ -100,9 +133,41 @@ export const en = {
       },
       offline: {
         title: "Offline Playback",
-        description:
-          "Download episodes and listen anytime, anywhere.",
+        description: "Download episodes and listen anytime, anywhere.",
       },
+    },
+    trust: {
+      eyebrow: "Built for listeners",
+      title: "Designed to stay out of the way",
+      description:
+        "The app covers discovery, saving, and community sharing while keeping the player quiet, focused, and easy to scan.",
+      items: [
+        {
+          title: "Privacy-minded",
+          description:
+            "Use your own subscription list without steering the product around ads or excessive tracking.",
+        },
+        {
+          title: "Easy to organize",
+          description:
+            "History, playlists, and bookmarks keep important episodes within reach.",
+        },
+        {
+          title: "Natural sharing",
+          description:
+            "Follow, post, and comment when a show or episode is worth discussing.",
+        },
+      ],
+    },
+    cta: {
+      title: "Bring the next episode into your library today",
+      description:
+        "Add the RSS feeds you already trust and keep your podcast listening in one clean workspace.",
+      notes: [
+        "Start for free",
+        "Add RSS feeds directly",
+        "Adjust settings anytime",
+      ],
     },
   },
   profile: {

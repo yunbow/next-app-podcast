@@ -21,7 +21,6 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-
 const notoSansJp = Noto_Sans_JP({
   variable: "--font-noto-sans-jp",
   weight: ["400", "500", "700"],
@@ -42,10 +41,26 @@ export const metadata: Metadata = {
     card: "summary_large_image",
   },
   alternates: { canonical: "/" },
-  robots: process.env.VERCEL_ENV === "production"
-    ? { index: true, follow: true }
-    : { index: false, follow: false },
-  icons: { icon: "/icon", apple: "/apple-icon" },
+  robots:
+    process.env.VERCEL_ENV === "production"
+      ? { index: true, follow: true }
+      : { index: false, follow: false },
+  icons: {
+    icon: [
+      {
+        url: "/brand/rss-wave-player.png",
+        type: "image/png",
+        sizes: "1254x1254",
+      },
+    ],
+    apple: [
+      {
+        url: "/brand/rss-wave-player.png",
+        type: "image/png",
+        sizes: "1254x1254",
+      },
+    ],
+  },
 };
 
 export const viewport: Viewport = {
