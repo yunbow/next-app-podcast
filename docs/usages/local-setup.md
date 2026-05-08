@@ -76,7 +76,46 @@ R2_ENDPOINT="http://localhost:9000"
 R2_PUBLIC_URL="http://localhost:9000/podcast"
 ```
 
-OAuth (Google/GitHub)・SMTP・Stripe を使わないなら、それらは空のまま起動できます。
+OAuth (Google/GitHub)・SMTP を使わないなら、それらは空のまま起動できます。
+
+### Stripe 決済 (stripe-mock)
+
+`docker compose up -d` で **stripe-mock** (`localhost:12111`) も自動起動します。  
+実際の Stripe ダッシュボードは不要です。以下の値を `.env` にコピーしてください:
+
+```dotenv
+STRIPE_SECRET_KEY="sk_test_mock_local"
+STRIPE_PUBLISHABLE_KEY="pk_test_mock_local"
+STRIPE_WEBHOOK_SECRET="whsec_test_mock_local_placeholder"
+STRIPE_BASIC_PRICE_ID="price_basic_monthly"
+STRIPE_PREMIUM_PRICE_ID="price_premium_monthly"
+STRIPE_MOCK_HOST="localhost"
+```
+
+`STRIPE_MOCK_HOST` を設定すると、Stripe SDK のリクエスト先が自動的に `localhost:12111` に切り替わります。
+
+#### Webhook のローカルシミュレーション
+
+stripe-mock は Webhook を発行しません。Webhook のテストには [Stripe CLI](https://stripe.com/docs/stripe-cli) を別途インストールして使います:
+
+```bash
+# 1. インストール (macOS)
+brew install stripe/stripe-cli/stripe
+
+# 2. Webhook をローカルアプリに転送
+stripe listen --forward-to localhost:3000/api/stripe/webhook
+#  => Ready! Your webhook signing secret is whsec_xxxxxx...
+```
+
+表示された `whsec_...` を `.env` の `STRIPE_WEBHOOK_SECRET` に設定すると署名検証が通ります。
+
+イベントの手動発火:
+
+```bash
+stripe trigger checkout.session.completed
+stripe trigger customer.subscription.updated
+stripe trigger customer.subscription.deleted
+```
 
 ## 4. Docker サービスの起動
 
@@ -96,6 +135,9 @@ docker compose ps
 
 > **MinIO コンソール**: http://localhost:9001  
 > ユーザー名 / パスワード: `minioadmin` / `minioadmin`
+
+> **stripe-mock API**: http://localhost:12111  
+> Stripe SDK の向き先として使用します。ブラウザで直接操作するコンソールはありません。
 
 ## 5. データベースの初期化
 
@@ -193,12 +235,13 @@ npx playwright install
 
 | 操作 | コマンド | 備考 |
 | --- | --- | --- |
-| 起動 | `docker compose up -d` | |
+| 起動 | `docker compose up -d` | db / minio / stripe-mock |
 | 停止（データ保持） | `docker compose stop` | 次回 `start` で即復帰 |
 | 再開 | `docker compose start` | |
 | 停止＋コンテナ削除 | `docker compose down` | ボリュームは残る |
 | **DB・ストレージを完全リセット** | `docker compose down -v` | ⚠ 全データ消失 |
 | ログ確認 | `docker compose logs -f db` | |
+| stripe-mock ログ確認 | `docker compose logs -f stripe-mock` | |
 
 ---
 
@@ -244,6 +287,17 @@ npm run db:migrate:dev
 
 Linux / WSL 環境で `openssl` が不足している場合はパッケージマネージャで導入してください。  
 Windows ネイティブで失敗する場合は WSL での実行を推奨します。
+
+### stripe-mock に接続できない / `STRIPE_MOCK_HOST` を設定したのに実 Stripe に行く
+
+`docker compose ps` で `stripe-mock` コンテナが `Up` になっているか確認してください。
+
+```bash
+docker compose ps stripe-mock
+```
+
+起動していない場合は `docker compose up -d stripe-mock` で単独起動できます。  
+`STRIPE_MOCK_HOST` を設定していても、`STRIPE_SECRET_KEY` が空だと Stripe クライアント自体が初期化されないため、Stripe 機能は無効になります。
 
 ### `npm ci` が遅い / 失敗する
 

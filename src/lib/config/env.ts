@@ -47,6 +47,8 @@ const EnvSchema = z
     STRIPE_SECRET_KEY: optionalString(z.string().min(1)),
     STRIPE_PUBLISHABLE_KEY: optionalString(z.string().min(1)),
     STRIPE_WEBHOOK_SECRET: optionalString(z.string().min(1)),
+    STRIPE_BASIC_PRICE_ID: optionalString(z.string().min(1)),
+    STRIPE_PREMIUM_PRICE_ID: optionalString(z.string().min(1)),
 
     // Upstash Redis は middleware の Edge-safe rate limit で使用。middleware は
     // `import "server-only"` を通せないため env.ts ではなく process.env を直参照する。

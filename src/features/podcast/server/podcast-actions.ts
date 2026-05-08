@@ -6,12 +6,25 @@ import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import type { ActionResult } from "@/lib/types/action-result";
 import { SubscribePodcastSchema, type SubscribePodcastInput } from "../schema/podcast-schema";
+import { getUserPlanId } from "@/lib/stripe/plan-guards";
+import { PLAN_LIMITS } from "@/lib/stripe/plans";
 
 export async function subscribePodcast(input: SubscribePodcastInput): Promise<ActionResult<{ id: string }>> {
   try {
     const session = await auth();
     if (!session?.user?.id) {
       return { success: false, error: "認証が必要です" };
+    }
+
+    const plan = await getUserPlanId(session.user.id);
+    const limit = PLAN_LIMITS.subscriptions[plan];
+    if (limit !== null) {
+      const count = await prisma.podcastSubscription.count({
+        where: { userId: session.user.id },
+      });
+      if (count >= limit) {
+        return { success: false, error: `Free プランでは最大${limit}件まで購読できます。プランをアップグレードしてください。` };
+      }
     }
 
     const validated = SubscribePodcastSchema.parse(input);

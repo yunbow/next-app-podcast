@@ -3,6 +3,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma/client";
 import { parsePodcastFeed } from "@/lib/rss/parser";
 import { logger } from "@/lib/logger";
+import { getUserPlanId } from "@/lib/stripe/plan-guards";
+import { PLAN_LIMITS } from "@/lib/stripe/plans";
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,6 +25,21 @@ export async function POST(request: NextRequest) {
         userId: session.user.id,
       }, "Missing RSS URL in podcast request");
       return NextResponse.json({ error: "RSS URLが必要です" }, { status: 400 });
+    }
+
+    // プラン別購読上限チェック
+    const plan = await getUserPlanId(session.user.id);
+    const limit = PLAN_LIMITS.subscriptions[plan];
+    if (limit !== null) {
+      const count = await prisma.podcastSubscription.count({
+        where: { userId: session.user.id },
+      });
+      if (count >= limit) {
+        return NextResponse.json(
+          { error: `Free プランでは最大${limit}件まで購読できます。プランをアップグレードしてください。`, limitReached: true },
+          { status: 403 },
+        );
+      }
     }
 
     let parsed: URL;

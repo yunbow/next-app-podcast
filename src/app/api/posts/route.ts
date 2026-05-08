@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma/client";
 import { logger } from "@/lib/logger";
+import { getUserPlanId } from "@/lib/stripe/plan-guards";
 
 export async function POST(request: NextRequest) {
   try {
@@ -11,6 +12,16 @@ export async function POST(request: NextRequest) {
         service: "api/posts",
       }, "Unauthorized post creation attempt");
       return NextResponse.json({ error: "認証が必要です" }, { status: 401 });
+    }
+
+    // ソーシャル投稿は Premium 限定
+    const plan = await getUserPlanId(session.user.id);
+    if (plan !== "premium") {
+      logger.warn({ service: "api/posts", userId: session.user.id, plan }, "Plan restriction: post creation requires Premium");
+      return NextResponse.json(
+        { error: "ソーシャル投稿は Premium プランでご利用いただけます" },
+        { status: 403 },
+      );
     }
 
     const body = await request.json();
