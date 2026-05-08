@@ -9,8 +9,8 @@ function Skeleton({ className, shimmer = true, ...props }: SkeletonProps) {
     <div
       data-slot="skeleton"
       className={cn(
-        "bg-muted rounded-md",
-        shimmer && "skeleton-shimmer",
+        "rounded-md",
+        shimmer ? "skeleton-shimmer" : "bg-muted animate-pulse",
         className
       )}
       {...props}
