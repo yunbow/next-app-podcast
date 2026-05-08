@@ -25,6 +25,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
+  // Idempotency: skip events already processed
+  const existing = await prisma.stripeWebhookEvent.findUnique({
+    where: { eventId: event.id },
+  });
+  if (existing) {
+    logger.info({ eventId: event.id }, "Stripe webhook already processed, skipping");
+    return NextResponse.json({ received: true });
+  }
+
+  // Record before processing to prevent duplicate handling under concurrent delivery
+  await prisma.stripeWebhookEvent.create({
+    data: { eventId: event.id, eventType: event.type },
+  });
+
   try {
     switch (event.type) {
       case "checkout.session.completed": {

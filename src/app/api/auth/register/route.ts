@@ -2,25 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
-
-const registerSchema = z
-  .object({
-    name: z
-      .string()
-      .min(1, "ユーザー名は必須です")
-      .max(50, "ユーザー名は50文字以内で入力してください"),
-    email: z.string().email("有効なメールアドレスを入力してください"),
-    password: z
-      .string()
-      .min(8, "パスワードは8文字以上である必要があります")
-      .regex(/[A-Za-z]/, "パスワードには英字を含める必要があります")
-      .regex(/[0-9]/, "パスワードには数字を含める必要があります"),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "パスワードが一致しません",
-    path: ["confirmPassword"],
-  });
+import { logger } from "@/lib/logger";
+import { registerSchema } from "@/features/auth/schema";
+import { checkRateLimit, getClientIp } from "@/lib/api/rate-limit";
 
 function generateUsername(): string {
   const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
@@ -41,6 +25,19 @@ async function generateUniqueUsername(): Promise<string> {
 }
 
 export async function POST(request: NextRequest) {
+  // Auth-specific rate limit: stricter than the global API limit
+  const ip = getClientIp(request);
+  const { success } = await checkRateLimit(ip, {
+    maxRequests: 10,
+    prefix: "ratelimit:auth:register",
+  });
+  if (!success) {
+    return NextResponse.json(
+      { error: "リクエストが多すぎます。しばらく待ってから再試行してください。" },
+      { status: 429 },
+    );
+  }
+
   try {
     const body = await request.json();
     const validatedData = registerSchema.parse(body);
@@ -53,7 +50,7 @@ export async function POST(request: NextRequest) {
     if (existingEmail) {
       return NextResponse.json(
         { error: "このメールアドレスは既に登録されています" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -74,14 +71,11 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         { error: error.issues?.[0]?.message || "入力内容に誤りがあります" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    console.error("Registration error:", error);
-    return NextResponse.json(
-      { error: "登録に失敗しました" },
-      { status: 500 }
-    );
+    logger.error({ error }, "Registration failed");
+    return NextResponse.json({ error: "登録に失敗しました" }, { status: 500 });
   }
 }

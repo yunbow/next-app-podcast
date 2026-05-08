@@ -40,19 +40,8 @@ const nextConfig: NextConfig = {
             key: "X-XSS-Protection",
             value: "1; mode=block",
           },
-          {
-            key: "Content-Security-Policy",
-            value: [
-              "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
-              "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: https:",
-              "font-src 'self' data:",
-              "connect-src 'self' https:",
-              "media-src 'self' https:",
-              "frame-ancestors 'none'",
-            ].join("; "),
-          },
+          // CSP is set per-request with a nonce in src/middleware.ts
+          // to eliminate 'unsafe-inline' from script-src.
         ],
       },
     ];
