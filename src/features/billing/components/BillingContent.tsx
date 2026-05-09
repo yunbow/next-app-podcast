@@ -79,7 +79,7 @@ export function BillingContent({
     setLoading(planId);
     const result = await createCheckoutSessionAction(planId);
     if (result.success) {
-      window.location.href = result.data.url;
+      window.location.assign(result.data.url);
     } else {
       toast.error(result.error);
       setLoading(null);
@@ -90,7 +90,7 @@ export function BillingContent({
     setLoading("portal");
     const result = await createPortalSessionAction();
     if (result.success) {
-      window.location.href = result.data.url;
+      window.location.assign(result.data.url);
     } else {
       toast.error(result.error);
       setLoading(null);

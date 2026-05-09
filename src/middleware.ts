@@ -84,7 +84,6 @@ async function checkUpstash(
       resetAt,
     };
   } catch (error) {
-    // eslint-disable-next-line no-console
     console.error(
       JSON.stringify({
         level: "error",

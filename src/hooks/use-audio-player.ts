@@ -54,7 +54,6 @@ export function useAudioPlayer(options: UseAudioPlayerOptions = {}) {
 
     const updateTime = () => {
       const now = audio.currentTime;
-      const prev = lastKnownTimeRef.current;
       setCurrentTime(now);
 
       // 定期保存: 前回保存位置から progressSaveIntervalSec 以上進んだら保存

@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma/client";
+import { Prisma } from "@prisma/client";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -23,7 +24,7 @@ export async function getSubscribedPodcasts({
 }: GetSubscribedPodcastsParams) {
   const skip = (page - 1) * ITEMS_PER_PAGE;
 
-  const where: any = {
+  const where: Prisma.PodcastWhereInput = {
     subscriptions: {
       some: {
         userId,
@@ -49,7 +50,7 @@ export async function getSubscribedPodcasts({
     };
   }
 
-  const orderBy: any = {};
+  const orderBy: Prisma.PodcastOrderByWithRelationInput = {};
   switch (sort) {
     case "oldest":
       orderBy.createdAt = "asc";
@@ -100,7 +101,7 @@ export async function getPodcasts({
 }: GetPodcastsParams) {
   const skip = (page - 1) * ITEMS_PER_PAGE;
 
-  const where: any = {};
+  const where: Prisma.PodcastWhereInput = {};
 
   if (search) {
     where.OR = [
@@ -120,7 +121,7 @@ export async function getPodcasts({
     };
   }
 
-  const orderBy: any = {};
+  const orderBy: Prisma.PodcastOrderByWithRelationInput = {};
   switch (sort) {
     case "oldest":
       orderBy.createdAt = "asc";

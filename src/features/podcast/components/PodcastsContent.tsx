@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,7 +46,7 @@ export function PodcastsContent({ podcasts, subscribedIds }: { podcasts: Podcast
             <Card key={p.id}>
               <CardContent className="pt-4 pb-4">
                 <div className="flex gap-3">
-                  {p.imageUrl && <img src={p.imageUrl} alt="" className="w-16 h-16 rounded object-cover flex-shrink-0" />}
+                  {p.imageUrl && <Image src={p.imageUrl} alt="" width={64} height={64} className="rounded object-cover flex-shrink-0" />}
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold truncate">{p.title}</p>
                     {p.author && <p className="text-xs text-muted-foreground">{p.author}</p>}

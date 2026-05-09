@@ -1,5 +1,18 @@
 import "server-only";
 import { prisma } from "@/lib/prisma/client";
+import type { Podcast, Genre } from "@prisma/client";
+
+interface PodcastListenEntry {
+  podcast: Podcast;
+  totalMinutes: number;
+  episodeCount: number;
+}
+
+interface GenreListenEntry {
+  genre: Genre;
+  totalMinutes: number;
+  episodeCount: number;
+}
 
 export async function getUserStats(userId: string) {
   const now = new Date();
@@ -84,12 +97,12 @@ export async function getUserStats(userId: string) {
     acc[podcastId].totalMinutes += history.position / 60;
     acc[podcastId].episodeCount += 1;
     return acc;
-  }, {} as Record<string, any>);
+  }, {} as Record<string, PodcastListenEntry>);
 
   const topPodcasts = Object.values(podcastListeningTime)
-    .sort((a: any, b: any) => b.totalMinutes - a.totalMinutes)
+    .sort((a, b) => b.totalMinutes - a.totalMinutes)
     .slice(0, 10)
-    .map((item: any) => ({
+    .map((item) => ({
       podcast: item.podcast,
       totalMinutes: Math.round(item.totalMinutes),
       episodeCount: item.episodeCount,
@@ -133,12 +146,12 @@ export async function getUserStats(userId: string) {
       acc[genre.id].episodeCount += 1;
     });
     return acc;
-  }, {} as Record<string, any>);
+  }, {} as Record<string, GenreListenEntry>);
 
   const topGenres = Object.values(genreStats)
-    .sort((a: any, b: any) => b.totalMinutes - a.totalMinutes)
+    .sort((a, b) => b.totalMinutes - a.totalMinutes)
     .slice(0, 10)
-    .map((item: any) => ({
+    .map((item) => ({
       genre: item.genre,
       totalMinutes: Math.round(item.totalMinutes),
       episodeCount: item.episodeCount,

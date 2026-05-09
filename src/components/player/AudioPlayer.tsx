@@ -8,12 +8,20 @@ import { useAudioPlayer } from "@/hooks/use-audio-player";
 import { SleepTimer } from "./SleepTimer";
 import { Equalizer } from "./Equalizer";
 
+interface CurrentEpisode {
+  title: string;
+  podcastTitle: string;
+}
+
+interface WindowWithWebkitAudio extends Window {
+  webkitAudioContext?: typeof AudioContext;
+}
+
 export function AudioPlayer() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const equalizerRef = useRef<BiquadFilterNode[]>([]);
   const {
-    audioRef: playerAudioRef,
     isPlaying,
     currentTime,
     duration,
@@ -25,15 +33,17 @@ export function AudioPlayer() {
   } = useAudioPlayer();
 
   const [volume, setVolume] = useState(1);
-  const [currentEpisode, setCurrentEpisode] = useState<any>(null);
+  const [currentEpisode] = useState<CurrentEpisode | null>(null);
 
   // Initialize audio context and equalizer
   useEffect(() => {
     if (!audioRef.current) return;
 
-    const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const AudioCtx = window.AudioContext || (window as WindowWithWebkitAudio).webkitAudioContext;
+    if (!AudioCtx) return;
+    const audioContext = new AudioCtx();
     const source = audioContext.createMediaElementSource(audioRef.current);
-    
+
     // Create 10-band equalizer
     const frequencies = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
     const filters = frequencies.map((freq) => {
@@ -60,7 +70,7 @@ export function AudioPlayer() {
     };
   }, []);
 
-  const handleEqualizerChange = (preset: string, bands: number[]) => {
+  const handleEqualizerChange = (_preset: string, bands: number[]) => {
     if (equalizerRef.current.length === 0) return;
 
     bands.forEach((gain, index) => {

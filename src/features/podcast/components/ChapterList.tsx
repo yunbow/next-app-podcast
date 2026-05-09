@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Play, ExternalLink } from "lucide-react";
@@ -59,10 +60,12 @@ export function ChapterList({ chapters, currentTime, onSeek }: ChapterListProps)
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
                 {chapter.imageUrl && (
-                  <div className="w-16 h-16 flex-shrink-0 rounded overflow-hidden">
-                    <img
+                  <div className="w-16 h-16 flex-shrink-0 rounded overflow-hidden relative">
+                    <Image
                       src={chapter.imageUrl}
                       alt={chapter.title}
+                      width={64}
+                      height={64}
                       className="w-full h-full object-cover"
                     />
                   </div>

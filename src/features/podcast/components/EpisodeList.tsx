@@ -32,7 +32,7 @@ function formatDuration(seconds: number | null): string {
   return `${minutes}分`;
 }
 
-export function EpisodeList({ episodes, podcastId }: EpisodeListProps) {
+export function EpisodeList({ episodes }: EpisodeListProps) {
   if (episodes.length === 0) {
     return (
       <div className="text-center py-12 text-muted-foreground">

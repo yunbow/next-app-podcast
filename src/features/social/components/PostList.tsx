@@ -30,7 +30,7 @@ interface PostListProps {
   currentUserId: string;
 }
 
-export function PostList({ posts, currentUserId }: PostListProps) {
+export function PostList({ posts }: PostListProps) {
   if (posts.length === 0) {
     return (
       <EmptyState

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 
 type Subscription = {
   id: string; createdAt: Date;
@@ -34,7 +34,7 @@ export function SubscriptionsContent({ subscriptions }: { subscriptions: Subscri
             <Card key={s.id}>
               <CardContent className="pt-4 pb-4">
                 <div className="flex gap-3">
-                  {s.podcast.imageUrl && <img src={s.podcast.imageUrl} alt="" className="w-16 h-16 rounded object-cover flex-shrink-0" />}
+                  {s.podcast.imageUrl && <Image src={s.podcast.imageUrl} alt="" width={64} height={64} className="rounded object-cover flex-shrink-0" />}
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold truncate">{s.podcast.title}</p>
                     {s.podcast.author && <p className="text-xs text-muted-foreground">{s.podcast.author}</p>}
